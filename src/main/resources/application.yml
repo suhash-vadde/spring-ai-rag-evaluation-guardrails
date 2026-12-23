@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: spring-ai-rag-evaluation-guardrails
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+rag:
+  chunk-size: 600          # characters per chunk (soft limit, sentence-aware)
+  chunk-overlap: 80        # characters of overlap between adjacent chunks
+  top-k: 4                 # chunks retrieved per question
+  min-retrieval-score: 0.08
+  min-confidence: 0.12     # below this, the service refuses instead of guessing
+  seed-enabled: ${RAG_SEED_ENABLED:true}
+  llm:
+    provider: ${RAG_LLM_PROVIDER:stub}   # stub (default, offline) | spring-ai
+  pgvector:
+    url: ${RAG_PGVECTOR_URL:jdbc:postgresql://localhost:5432/ragguard}
+    username: ${RAG_PGVECTOR_USERNAME:ragguard}
+    password: ${RAG_PGVECTOR_PASSWORD:ragguard-local-only}

@@ -1,0 +1,4 @@
+# Activate with SPRING_PROFILES_ACTIVE=pgvector (see docker-compose.yml).
+# Only the vector store changes; the stub LLM still needs no API key.
+rag:
+  seed-enabled: ${RAG_SEED_ENABLED:true}
