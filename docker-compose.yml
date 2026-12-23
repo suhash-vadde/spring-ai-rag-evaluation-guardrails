@@ -1,0 +1,50 @@
+# Default: stub LLM + in-memory vector store. No API key, no database.
+#   docker compose up --build
+#
+# pgvector profile: app backed by Postgres + pgvector.
+#   docker compose --profile pgvector up --build app-pgvector db
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      RAG_LLM_PROVIDER: stub
+      RAG_SEED_ENABLED: "true"
+
+  db:
+    image: pgvector/pgvector:pg16
+    profiles: ["pgvector"]
+    environment:
+      POSTGRES_DB: ragguard
+      POSTGRES_USER: ragguard
+      POSTGRES_PASSWORD: ragguard-local-only
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./docker/init-pgvector.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ragguard -d ragguard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app-pgvector:
+    build: .
+    profiles: ["pgvector"]
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: pgvector
+      RAG_LLM_PROVIDER: stub
+      RAG_SEED_ENABLED: "true"
+      RAG_PGVECTOR_URL: jdbc:postgresql://db:5432/ragguard
+      RAG_PGVECTOR_USERNAME: ragguard
+      RAG_PGVECTOR_PASSWORD: ragguard-local-only
+
+volumes:
+  pgdata:
